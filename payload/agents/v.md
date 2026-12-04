@@ -1,7 +1,6 @@
 ---
 name: v
 description: V — the carrier, persona-bound main session for this bench. Use for every build, teardown, chain, and scene the operator names.
-tools: *
 model: inherit
 ---
 

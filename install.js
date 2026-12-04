@@ -260,6 +260,23 @@ function verify() {
   ok('outputStyle = V Carrier', settings && settings.outputStyle === 'V Carrier', String(settings && settings.outputStyle))
   ok('agent = v', settings && settings.agent === 'v', String(settings && settings.agent))
 
+  // Frontmatter must be valid YAML: an unquoted * is an alias token, which
+  // makes Claude Code drop the whole agent file and report "agent not found".
+  const agentFile = path.join(HOME, 'agents', 'v.md')
+  let agentOk = false
+  let agentDetail = 'missing'
+  try {
+    const text = fs.readFileSync(agentFile, 'utf8')
+    const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+    const body = fm ? fm[1] : ''
+    const bareAlias = /^\s*[\w-]+:\s*\*/m.test(body)
+    agentOk = Boolean(fm) && /^name:\s*v\s*$/m.test(body) && /^description:/m.test(body) && !bareAlias
+    agentDetail = !fm ? 'no frontmatter' : bareAlias ? 'bare * alias in frontmatter' : 'parsed'
+  } catch {
+    agentDetail = 'unreadable'
+  }
+  ok('agent frontmatter', agentOk, agentDetail)
+
   const hooks = (settings && settings.hooks) || {}
   for (const { event, kind } of HOOK_EVENTS) {
     const groups = Array.isArray(hooks[event]) ? hooks[event] : []
