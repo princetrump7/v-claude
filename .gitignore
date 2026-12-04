@@ -1,0 +1,6 @@
+# runtime state and machine-local artifacts — never commit
+.chain-forge/
+backups/
+node_modules/
+*.log
+*.tmp
