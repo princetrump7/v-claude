@@ -69,8 +69,9 @@ function stamp() {
 function readJson(file) {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'))
-  } catch {
-    return null
+  } catch (error) {
+    if (error.code === "ENOENT") return null
+    throw new Error(`Cannot read JSON file ${file}: ${error.message}`)
   }
 }
 
@@ -95,11 +96,7 @@ function backupRoot() {
 function backupFile(src, dir) {
   if (!fs.existsSync(src)) return
   const rel = path.relative(HOME, src).replace(/[:\\/]+/g, '_')
-  try {
-    fs.copyFileSync(src, path.join(dir, rel))
-  } catch {
-    /* a file that cannot be copied is reported by the install check */
-  }
+  fs.copyFileSync(src, path.join(dir, rel))
 }
 
 // ---------------------------------------------------------------- hooks -----
@@ -146,6 +143,11 @@ function mergeSettings() {
 
 function install() {
   fs.mkdirSync(HOME, { recursive: true })
+  // Validate existing settings and payload before changing any files.
+  readJson(SETTINGS)
+  for (const [rel] of FILES) {
+    if (!fs.existsSync(path.join(PAYLOAD, rel))) throw new Error(`Missing payload: ${rel}`)
+  }
   const dir = backupRoot()
 
   backupFile(SETTINGS, dir)
